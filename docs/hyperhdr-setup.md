@@ -45,10 +45,32 @@ The protocol variant is chosen by HyperHDR automatically:
 In Home Assistant, set the light's effect to **HyperHDR AWA** (or leave it saved — effect choice is restored
 across reboots).
 
+To select it automatically at every boot, drive the light from an `on_boot` automation:
+
+```yaml
+esphome:
+  name: ${name}
+  on_boot:
+    - priority: -100
+      then:
+        - light.turn_on:
+            id: ambient_strip
+            brightness: 1.0
+            effect: "HyperHDR AWA"
+```
+
 While frames are arriving the LED output follows HyperHDR. Three seconds after the last frame the strip goes back
 to whatever Home Assistant has configured, so the strip remains usable as a normal light.
 
-## 5. Verify
+## 5. Re-select the serial port after every flash
+
+Windows (and occasionally Linux) assigns a **new COM port number** when the Pico is reflashed — during
+development this project went from `COM9` to `COM10` after a single upload, while the old entry stayed behind in
+Device Manager as a ghost device. HyperHDR keeps streaming to whatever port was configured, so always confirm the
+port in **Settings → LED Hardware** after flashing, and expect "0 frames sent / everything dropped" if it points
+at a ghost.
+
+## 6. Verify
 
 HyperHDR's **Device info / statistics** request is answered by the Pico with lines like:
 

@@ -18,11 +18,28 @@ interval later, which lands on exactly 1 frame per second. HyperHDR also logs
 
 So the device is not reading its USB receive buffer for about a second at a time. In order of likelihood:
 
-1. **ESPHome logging shares the USB CDC port.** Arduino-Pico's `SerialUSB::write()` busy-waits for up to one
+1. **A stale COM port.** Windows gives the Pico a new port number after a reflash (observed: `COM9` → `COM10`),
+   and the previous entry lingers in Device Manager as "Unknown". If HyperHDR keeps pointing at the old port it
+   retries forever and drops every frame. Re-select the port after every flash, and check Device Manager for
+   ghost entries. A Pico sitting in **BOOTSEL (mass storage) mode** exposes no serial port at all — if the board
+   shows up as an `RPI-RP2` drive, no firmware is running.
+
+2. **The refresh rate is above what USB CDC can carry.** Measured on a Pico W with Wi-Fi enabled, effect
+   active, zero incomplete frames:
+
+   | LEDs per frame | Frame size | Sustainable |
+   |---|---|---|
+   | 300 | 909 B | 60 fps |
+   | 600 | 1809 B | ~30 fps |
+   | 1000 | 3006 B | ~18 fps |
+
+   The link tops out at roughly **55–58 kB/s**. Above that HyperHDR hits its 1000 ms write timeout and starts
+   dropping — which is exactly the `FPS = 1.00` signature. Lower `num_leds`/refresh rate in HyperHDR to fit.
+
+3. **ESPHome logging shares the USB CDC port.** Arduino-Pico's `SerialUSB::write()` busy-waits for up to one
    second when the host is not draining the 256 byte USB transmit buffer, and it holds the USB mutex meanwhile.
    `Serial.available()` and `Serial.read()` take the same mutex non-blockingly and then return 0, so reception
-   stops while the logger writes — the device NAKs HyperHDR, HyperHDR times out, and the cycle repeats once per
-   second. Set:
+   stops while the logger writes. Set:
 
    ```yaml
    logger:
@@ -31,11 +48,8 @@ So the device is not reading its USB receive buffer for about a second at a time
 
    The component warns about this configuration at validation time.
 
-2. **Something else is using the port**: an open serial terminal, `esphome logs`, the ESPHome dashboard log
+4. **Something else is using the port**: an open serial terminal, `esphome logs`, the ESPHome dashboard log
    window, or a second HyperHDR instance. USB CDC has a single host connection.
-
-3. **The main loop is blocked elsewhere**: a Pico W in a Wi-Fi reconnect storm, a component that blocks in its own
-   `loop()`, or an LED strip whose refresh takes hundreds of milliseconds.
 
 Isolate the two sides with the benchmark tool, which streams frames from the PC exactly like HyperHDR and reports
 how long each frame takes to be accepted:

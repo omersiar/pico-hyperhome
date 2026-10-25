@@ -7,6 +7,7 @@ behaves when HyperHDR is not sending.
 |---|---|---|
 | Configuration | `CMakeLists.txt` / build matrix, one firmware per LED type and pin | YAML, one firmware serves any pin, LED count and RGB/RGBW strip |
 | Transport | TinyUSB CDC directly | Arduino-Pico `Serial` (USB CDC), shared with the ESPHome logger unless `logger: baud_rate: 0` |
+| Throughput | Higher: TinyUSB is serviced in a tight loop | ~55–58 kB/s through Arduino-Pico's USB stack: 60 fps at 300 LEDs, ~30 fps at 600, measured with the effect active |
 | Processing | Core 1 parses frames and renders, core 0 only talks USB | Single core: one state machine in `loop()`, pixels streamed straight into the ESPHome light buffer |
 | LED output | Own PIO/DMA/SPI drivers (`leds.h`) | ESPHome's `rp2040_pio_led_strip` (PIO + DMA) |
 | Multi-segment / 2 lane parallel output | Supported | Not supported |

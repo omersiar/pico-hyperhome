@@ -82,6 +82,11 @@ void HyperHdrAwa::detach() {
 
 void HyperHdrAwa::drain_serial_(uint32_t now) {
 #ifdef USE_RP2
+  // NOTE: Serial.read() costs ~15 us per byte here (SerialUSB takes the USB mutex and pumps tud_task() for
+  // every single byte), which caps the link at roughly 55-58 kB/s: about 60 fps for 300 LEDs, 30 fps for
+  // 600. Reading the TinyUSB FIFO in bulk or pumping tud_task() more often does not raise that ceiling - it is
+  // set by how often the USB stack is serviced - so this stays on the simple, supported path. Larger strips
+  // need a lower refresh rate, see docs/troubleshooting.md.
   uint32_t budget = this->max_bytes_per_loop_;
   while (budget > 0) {
     const int available = Serial.available();
