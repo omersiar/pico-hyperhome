@@ -1,0 +1,42 @@
+substitutions:
+  name: hyperhdr-picow
+  friendly_name: HyperHDR Pico W
+
+esphome:
+  name: ${name}
+  friendly_name: ${friendly_name}
+
+rp2:
+  board: rpipicow
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+
+api:
+ota:
+  - platform: esphome
+
+external_components:
+  - source:
+      type: local
+      path: ../components
+    components: [hyperhdr_awa]
+
+logger:
+  baud_rate: 0
+
+hyperhdr_awa:
+  idle_timeout: 3s
+
+light:
+  - platform: rp2040_pio_led_strip
+    id: ambient_strip
+    name: Ambient Strip
+    pin: GPIO2
+    num_leds: 300
+    chipset: WS2812B
+    pio: 0
+    channel_colors: GRB
+    effects:
+      - hyperhdr_awa:

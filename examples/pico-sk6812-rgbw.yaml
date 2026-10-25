@@ -1,0 +1,41 @@
+substitutions:
+  name: hyperhdr-pico-rgbw
+  friendly_name: HyperHDR Pico RGBW
+
+esphome:
+  name: ${name}
+  friendly_name: ${friendly_name}
+
+rp2:
+  board: rpipico
+
+external_components:
+  - source:
+      type: local
+      path: ../components
+    components: [hyperhdr_awa]
+
+logger:
+  baud_rate: 0
+
+hyperhdr_awa:
+  idle_timeout: 3s
+  # Only used for AWA v1/v2 frames, where HyperHDR sends RGB and the strip needs a white channel.
+  # HyperHDR transmits its own calibration in v2 frames and overrides these values at runtime.
+  rgbw_calibration:
+    gain: 255
+    red: 160
+    green: 160
+    blue: 160
+
+light:
+  - platform: rp2040_pio_led_strip
+    id: ambient_strip
+    name: Ambient Strip
+    pin: GPIO2
+    num_leds: 256
+    chipset: SK6812
+    pio: 0
+    channel_colors: GRBW
+    effects:
+      - hyperhdr_awa:

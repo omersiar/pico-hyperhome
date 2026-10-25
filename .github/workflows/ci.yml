@@ -1,0 +1,42 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  parser-tests:
+    name: AWA parser unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and run host tests
+        run: |
+          g++ -std=c++17 -O1 -Wall -Wextra -Werror \
+            -I components/hyperhdr_awa \
+            -o "$RUNNER_TEMP/test_awa_receiver" \
+            tests/awa_receiver/test_awa_receiver.cpp \
+            components/hyperhdr_awa/awa_receiver.cpp
+          "$RUNNER_TEMP/test_awa_receiver"
+
+  examples:
+    name: Validate examples
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install ESPHome
+        run: pip install esphome
+      - name: Validate configuration
+        run: |
+          printf 'wifi_ssid: ci\nwifi_password: ci-password\n' > examples/secrets.yaml
+          for file in examples/*.yaml; do
+            case "$file" in */secrets.yaml) continue ;; esac
+            echo "::group::$file"
+            esphome config "$file"
+            echo "::endgroup::"
+          done
+      - name: Compile RP2040 example
+        run: esphome compile examples/pico-ws2812.yaml

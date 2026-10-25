@@ -1,0 +1,10 @@
+# ESPHome build artefacts
+.esphome/
+*.pyc
+__pycache__/
+
+# Host unit tests
+tests/awa_receiver/build/
+
+# Logs
+*.log

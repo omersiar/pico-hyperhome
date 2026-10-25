@@ -1,0 +1,30 @@
+pico-hyperhome
+==============
+
+This project is an ESPHome external component that implements the HyperHDR "Adalight with AWA extensions"
+serial protocol.
+
+The protocol state machine, checksum handling, RGB to RGBW calibration and the reply format are ported from
+HyperSerialPico:
+
+  HyperSerialPico
+  Copyright (c) 2023-2026 awawa-dev
+  https://github.com/awawa-dev/HyperSerialPico
+  MIT License
+
+The AWA wire format is produced by HyperHDR:
+
+  HyperHDR
+  Copyright (c) 2020-2026 awawa-dev
+  https://github.com/awawa-dev/HyperHDR
+  MIT License
+
+The addressable LED output on RP2040/RP2350 is provided by ESPHome's built-in `rp2040_pio_led_strip` component:
+
+  ESPHome
+  Copyright (c) 2019-2026 ESPHome contributors
+  https://github.com/esphome/esphome
+  MIT License
+
+Behavioural differences from the original HyperSerialPico firmware are listed in
+docs/differences-vs-hyperserialpico.md.

@@ -1,0 +1,34 @@
+substitutions:
+  name: hyperhdr-pico2-rgbw
+  friendly_name: HyperHDR Pico 2 RGBW
+
+esphome:
+  name: ${name}
+  friendly_name: ${friendly_name}
+
+rp2:
+  board: rpipico2
+
+external_components:
+  - source:
+      type: local
+      path: ../components
+    components: [hyperhdr_awa]
+
+logger:
+  baud_rate: 0
+
+hyperhdr_awa:
+  idle_timeout: 3s
+
+light:
+  - platform: rp2040_pio_led_strip
+    id: ambient_strip
+    name: Ambient Strip
+    pin: GPIO16
+    num_leds: 300
+    chipset: SK6812
+    pio: 0
+    channel_colors: GRBW
+    effects:
+      - hyperhdr_awa:

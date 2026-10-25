@@ -1,0 +1,36 @@
+substitutions:
+  name: hyperhdr-pico
+  friendly_name: HyperHDR Pico
+
+esphome:
+  name: ${name}
+  friendly_name: ${friendly_name}
+
+rp2:
+  board: rpipico
+
+external_components:
+  - source:
+      type: local
+      path: ../components
+    components: [hyperhdr_awa]
+
+logger:
+  # Keep the USB CDC port free of log output: HyperHDR is the only talker on it.
+  # Use `level: DEBUG` and `baud_rate: 115200` while debugging, then set this back.
+  baud_rate: 0
+
+hyperhdr_awa:
+  idle_timeout: 3s
+
+light:
+  - platform: rp2040_pio_led_strip
+    id: ambient_strip
+    name: Ambient Strip
+    pin: GPIO2
+    num_leds: 300
+    chipset: WS2812B
+    pio: 0
+    channel_colors: GRB
+    effects:
+      - hyperhdr_awa:
