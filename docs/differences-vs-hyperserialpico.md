@@ -23,3 +23,13 @@ behaves when HyperHDR is not sending.
 Calling `set_effect_active(false)` on an addressable light makes ESPHome repaint the buffer from the light's own
 state, but only when that state changes. The effect therefore repaints the strip once by itself when the
 transition happens, so the strip does not stay frozen on the last HyperHDR frame.
+
+## The light's on/off state
+
+While the **HyperHDR AWA** effect is selected, HyperHDR frames are shown regardless of the light's on/off state in
+Home Assistant — same as ESPHome's built-in `adalight` effect and as HyperSerialPico, which has no notion of a
+light being off. To stop ambient lighting:
+
+- select a different effect (or `None`) in Home Assistant, which releases the strip immediately, or
+- stop the stream in HyperHDR; after `idle_timeout` the strip returns to the Home Assistant colour.
+
