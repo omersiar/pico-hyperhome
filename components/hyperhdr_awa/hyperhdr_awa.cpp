@@ -180,8 +180,24 @@ size_t HyperHdrAwa::free_heap_() {
 
 void HyperHdrAwa::send_(const char *text) {
 #ifdef USE_RP2
-  Serial.write(reinterpret_cast<const uint8_t *>(text), strlen(text));
-  Serial.flush();
+  const size_t length = strlen(text);
+  if (length == 0)
+    return;
+
+  // Arduino-Pico's SerialUSB::write() busy-waits for up to ONE SECOND when the host is not draining the
+  // 256 byte USB TX buffer, and it holds the USB mutex while doing so - which also makes available()/read()
+  // return 0, so a diagnostic reply would stall frame reception and HyperHDR would start dropping frames.
+  // Never write more than the port can take right now.
+  const int available = Serial.availableForWrite();
+  if (available <= 0 || static_cast<size_t>(available) < length) {
+    if (!this->reply_dropped_) {
+      this->reply_dropped_ = true;
+      ESP_LOGW(TAG, "USB TX is busy, dropping a statistics reply");
+    }
+    return;
+  }
+  this->reply_dropped_ = false;
+  Serial.write(reinterpret_cast<const uint8_t *>(text), length);
 #else
   (void) text;
 #endif

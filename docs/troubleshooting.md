@@ -1,5 +1,53 @@
 # Troubleshooting
 
+## HyperHDR reports `LED0: FPS = 1.00` with thousands of dropped frames
+
+Example:
+
+```
+[INSTANCE0: FPS = 30.09, processed = 1805], [LED0: FPS = 1.00, send = 60, processed = 60, dropped = 2943]
+```
+
+This is **not** normal. `INSTANCE0` is the frame source (30 fps), `LED0` is the serial device: it accepted only
+60 frames in the 60 second window and every other frame was dropped.
+
+The `1.00` is not a coincidence. HyperHDR waits at most **1000 ms** for the device to accept a frame
+(`WRITE_TIMEOUT{1000}` in `ProviderSerial`); when that expires the frame is dropped and the next one is tried an
+interval later, which lands on exactly 1 frame per second. HyperHDR also logs
+`Timeout after 1000ms: N frames already dropped` in its debug log.
+
+So the device is not reading its USB receive buffer for about a second at a time. In order of likelihood:
+
+1. **ESPHome logging shares the USB CDC port.** Arduino-Pico's `SerialUSB::write()` busy-waits for up to one
+   second when the host is not draining the 256 byte USB transmit buffer, and it holds the USB mutex meanwhile.
+   `Serial.available()` and `Serial.read()` take the same mutex non-blockingly and then return 0, so reception
+   stops while the logger writes — the device NAKs HyperHDR, HyperHDR times out, and the cycle repeats once per
+   second. Set:
+
+   ```yaml
+   logger:
+     baud_rate: 0
+   ```
+
+   The component warns about this configuration at validation time.
+
+2. **Something else is using the port**: an open serial terminal, `esphome logs`, the ESPHome dashboard log
+   window, or a second HyperHDR instance. USB CDC has a single host connection.
+
+3. **The main loop is blocked elsewhere**: a Pico W in a Wi-Fi reconnect storm, a component that blocks in its own
+   `loop()`, or an LED strip whose refresh takes hundreds of milliseconds.
+
+Isolate the two sides with the benchmark tool, which streams frames from the PC exactly like HyperHDR and reports
+how long each frame takes to be accepted:
+
+```powershell
+python script/awa_benchmark.py --port COM5 --leds 300 --fps 60 --seconds 10
+```
+
+- write times in the low milliseconds and the target fps reached → the device is fine, look at HyperHDR and at
+  whatever else touches the port;
+- write times near 1000 ms and an achieved fps near 1 → the device really is not draining; check items 1 and 3.
+
 ## `Unable to find effect with the name 'hyperhdr_awa'`
 
 The top-level `hyperhdr_awa:` block is missing. ESPHome only imports a component when it is referenced in the

@@ -3,6 +3,8 @@
 The protocol and its quirks are ported from awawa-dev/HyperSerialPico (MIT, (c) awawa-dev).
 """
 
+import logging
+
 import esphome.codegen as cg
 from esphome.components.light.effects import register_addressable_effect
 from esphome.components.light.types import AddressableLightEffect
@@ -10,11 +12,14 @@ import esphome.config_validation as cv
 from esphome.const import CONF_ID, CONF_NAME, PLATFORM_RP2
 from esphome.core import ID
 from esphome.cpp_generator import MockObj
+import esphome.final_validate as fv
 from esphome.types import ConfigType
 
 CODEOWNERS = ["@pico-hyperhome"]
 
 DOMAIN = "hyperhdr_awa"
+
+_LOGGER = logging.getLogger(__name__)
 
 CONF_IDLE_TIMEOUT = "idle_timeout"
 CONF_MAX_BYTES_PER_LOOP = "max_bytes_per_loop"
@@ -85,3 +90,31 @@ async def to_code(config: ConfigType) -> None:
 )
 async def hyperhdr_awa_effect_to_code(config: ConfigType, effect_id: ID) -> MockObj:
     return cg.new_Pvariable(effect_id, config[CONF_NAME])
+
+
+def _final_validate_logger(config: ConfigType) -> ConfigType:
+    """Warn when ESPHome logging competes with HyperHDR for the USB CDC port.
+
+    Arduino-Pico's SerialUSB::write() busy-waits for up to one second while the host is not draining the
+    port, and it holds the USB mutex meanwhile - available()/read() then return 0, so frame reception stops
+    and HyperHDR starts dropping frames (it shows up as "LED0: FPS = 1.00" with thousands of drops).
+    """
+
+    logger_config = fv.full_config.get().get("logger")
+    if logger_config is None:
+        return config
+
+    if logger_config.get("baud_rate", 115200) == 0:
+        return config
+    if "USB_CDC" not in str(logger_config.get("hardware_uart", "USB_CDC")):
+        return config
+
+    _LOGGER.warning(
+        "hyperhdr_awa shares the USB CDC port with the ESPHome logger. Log writes can block the main loop "
+        "for up to a second while USB is busy, which stalls frame reception and makes HyperHDR drop frames. "
+        "Set 'logger: baud_rate: 0' to give HyperHDR exclusive use of the port."
+    )
+    return config
+
+
+FINAL_VALIDATE_SCHEMA = _final_validate_logger

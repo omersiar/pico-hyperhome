@@ -122,6 +122,9 @@ HyperHDR ──USB CDC──▶ hyperhdr_awa (component, loop)
 # parser unit tests (host build, MSVC or g++)
 powershell -ExecutionPolicy Bypass -File tests\awa_receiver\run_tests.ps1
 
+# measure the device from the PC, exactly like HyperHDR does
+python script\awa_benchmark.py --port COM5 --leds 300 --fps 60 --seconds 10
+
 # validate / build the examples
 esphome config  examples\pico-ws2812.yaml
 esphome compile examples\pico-ws2812.yaml

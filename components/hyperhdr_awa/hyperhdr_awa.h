@@ -72,6 +72,7 @@ class HyperHdrAwa : public Component {
   bool frame_pending_{false};
   bool idle_transition_{false};
   bool size_warning_{false};
+  bool reply_dropped_{false};
 
   uint32_t window_start_ms_{0};
   uint16_t window_frames_shown_{0};
