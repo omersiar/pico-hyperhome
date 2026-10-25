@@ -86,6 +86,11 @@ def main() -> int:
     parser.add_argument("--fps", type=float, default=60.0, help="target frame rate (default: 60)")
     parser.add_argument("--seconds", type=float, default=10.0, help="how long to stream (default: 10)")
     parser.add_argument("--rgbw", action="store_true", help="send 4 bytes per LED (AWA v3)")
+    parser.add_argument(
+        "--stats",
+        action="store_true",
+        help="ask the device for its own frame counters after streaming (needs send_statistics: true)",
+    )
     parser.add_argument("--baud", type=int, default=2_000_000, help="ignored by USB CDC, kept for UART bridges")
     args = parser.parse_args()
 
@@ -129,7 +134,37 @@ def main() -> int:
     print(f"achieved fps: {sent / elapsed:.2f} (target {args.fps:.2f})")
     print(f"write time  : min {min(writes) * 1000:.1f} ms, avg {average * 1000:.1f} ms, max {max(writes) * 1000:.1f} ms")
     print(f"payload     : {len(builder.build(0))} bytes per frame")
+
+    if args.stats:
+        request_stats(args.port, args.baud, args.rgbw)
+
     return 0
+
+
+def request_stats(port_name: str, baud: int, rgbw: bool) -> None:
+    """Send the AWA information request and print whatever the device answers.
+
+    The reply is the device's own view of the last one second window, so it proves whether frames were
+    actually parsed rather than just accepted by the USB stack.
+    """
+    header = b"AWa" if rgbw else b"Awa"
+    with serial.Serial(port_name, baud, timeout=0.2, write_timeout=WRITE_TIMEOUT_S) as port:
+        port.reset_input_buffer()
+        port.write(header + bytes((0x2A, 0xA2, 0x15)))
+        deadline = time.monotonic() + 1.5
+        reply = bytearray()
+        while time.monotonic() < deadline:
+            chunk = port.read(256)
+            if chunk:
+                reply += chunk
+
+    print("device stats:")
+    text = reply.decode(errors="replace").strip()
+    for line in text.splitlines():
+        if line.strip():
+            print(f"  {line.strip()}")
+    if not text:
+        print("  (no reply - send_statistics disabled, or the firmware is not running this component)")
 
 
 if __name__ == "__main__":

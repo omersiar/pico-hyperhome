@@ -59,6 +59,7 @@ void HyperHdrAwa::attach(light::AddressableLight *light) {
   this->light_ = light;
   this->size_warning_ = false;
   this->frame_pending_ = false;
+  this->stream_logged_ = false;
   this->receiver_.reset();
   // Give HyperHDR one idle window to show up before handing the strip back to Home Assistant.
   this->last_activity_ms_ = millis();
@@ -115,6 +116,14 @@ void HyperHdrAwa::handle_event_(AwaEvent event, uint32_t now) {
       this->window_frames_good_++;
       this->last_activity_ms_ = now;
       this->frame_pending_ = true;
+      if (!this->stream_logged_) {
+        this->stream_logged_ = true;
+        const char *variant = this->receiver_.frame_is_direct_rgbw() ? "AWA v3"
+                              : this->receiver_.frame_is_rgbw_protocol() ? "AWA v2"
+                                                                         : "AWA v1";
+        ESP_LOGI(TAG, "Receiving %s frames from HyperHDR (%u LEDs)", variant,
+                 this->receiver_.frame_led_count());
+      }
       break;
 
     case AwaEvent::FRAME_DROPPED:
