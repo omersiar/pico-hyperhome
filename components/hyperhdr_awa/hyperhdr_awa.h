@@ -59,8 +59,6 @@ class HyperHdrAwa : public Component {
   static HyperHdrAwa *instance_;
 
   AwaReceiver receiver_{};
-  // Identity correction: HyperHDR pixels must reach the strip verbatim, ignoring gamma and brightness.
-  light::ESPColorCorrection raw_correction_{};
   light::AddressableLight *light_{nullptr};
 
   uint32_t idle_timeout_{3000};

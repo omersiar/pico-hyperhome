@@ -167,8 +167,8 @@ void HyperHdrAwa::write_pixel_(uint16_t index, const AwaColor &color) {
   }
 
   auto view = (*this->light_)[index];
-  view.raw_set_color_correction(&this->raw_correction_);
-  view.set(Color(color.r, color.g, color.b, color.w));
+  // Write raw channel values: HyperHDR pixels must reach the strip verbatim, ignoring gamma and brightness.
+  view.set_raw(Color(color.r, color.g, color.b, color.w));
 }
 
 void HyperHdrAwa::update_statistics_window_(uint32_t now) {
